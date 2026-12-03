@@ -1,0 +1,11 @@
+# AI Ad Creative Studio
+
+> Free, open-source, self-hosted AI ad creative studio. Upload product photos (or import them from a product page), write a brief, add reference ads to learn from, let an LLM write ad concepts with scene-by-scene scripts (or write your own), and generate static ads or multi-scene video ads using the user's own API keys.
+
+- Video: ByteDance Seedance 2.0/2.5 (BytePlus ModelArk), Google Gemini Omni Flash, Kling and other models via fal.ai. Each scene gets a product-accurate first frame from an image model, is animated by the video model, and scenes are joined into one MP4 with ffmpeg.
+- Images: Google Nano Banana 2 / Pro, OpenAI GPT Image 2, ByteDance Seedream 5.
+- Storylines: Gemini, Claude or OpenAI; reference video analysis with Gemini.
+- Formats: 9:16, 4:5, 1:1, 16:9. Per-scene regeneration. Password protected.
+- Deploy with Docker on any server with a disk.
+- License: MIT. Author: Danish Ansari (https://ansaridanish.com).
+- Source: https://github.com/thenish444/ai-ad-creative-studio
