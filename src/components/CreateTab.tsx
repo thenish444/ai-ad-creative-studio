@@ -33,7 +33,7 @@ export default function CreateTab({ data, reload, go, setError }: TabProps) {
   }
 
   const providerSelect = (kind: 'image' | 'video') => {
-    const list = pv[kind] as unknown as Record<string, { name: string; ready: boolean; models: { id: string; label: string }[]; keyUrl: string; note?: string }>;
+    const list = pv[kind] as unknown as Record<string, { name: string; ready: boolean; models: { id: string; label: string }[]; keyUrl: string; addKeyUrl?: string; note?: string }>;
     const cur = kind === 'image' ? req.imageProvider : req.videoProvider!;
     const model = kind === 'image' ? req.imageModel : req.videoModel;
     return (
@@ -50,7 +50,9 @@ export default function CreateTab({ data, reload, go, setError }: TabProps) {
           {list[cur].models.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
         </select>
         {list[cur].note && <p className="text-[13px] text-muted">{list[cur].note}</p>}
-        {!list[cur].ready && <p className="text-[13px] text-bad">No key set for {list[cur].name}. <a className="underline" href={list[cur].keyUrl} target="_blank" rel="noreferrer">Get a key</a> and add it to .env.</p>}
+        {!list[cur].ready && (list[cur].addKeyUrl
+          ? <p className="text-[13px] text-bad">You haven&apos;t added a {list[cur].name} key yet. <a className="font-semibold underline" href={list[cur].addKeyUrl}>Add it in Your keys</a>, then reload this page.</p>
+          : <p className="text-[13px] text-bad">No key set for {list[cur].name}. <a className="underline" href={list[cur].keyUrl} target="_blank" rel="noreferrer">Get a key</a> and add it to .env.</p>)}
       </div>
     );
   };

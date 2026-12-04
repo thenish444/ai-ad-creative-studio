@@ -1,12 +1,13 @@
+import { env, HOSTED, PORTAL_PUBLIC_URL } from '../hosted';
 import type { ImageProvider, VideoProvider } from '../types';
 
 /** Which keys are set. Keys only ever live in the server environment. */
 export const keys = {
-  gemini: () => process.env.GEMINI_API_KEY || '',
-  openai: () => process.env.OPENAI_API_KEY || '',
-  anthropic: () => process.env.ANTHROPIC_API_KEY || '',
-  ark: () => process.env.ARK_API_KEY || '',
-  fal: () => process.env.FAL_KEY || '',
+  gemini: () => env('GEMINI_API_KEY'),
+  openai: () => env('OPENAI_API_KEY'),
+  anthropic: () => env('ANTHROPIC_API_KEY'),
+  ark: () => env('ARK_API_KEY'),
+  fal: () => env('FAL_KEY'),
 };
 
 export const geminiBase = () => (process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com').replace(/\/+$/, '');
@@ -65,9 +66,13 @@ export const VIDEO_PROVIDERS: Record<VideoProvider, { name: string; key: keyof t
   },
 };
 
+const KEY_ANCHOR: Record<keyof typeof keys, string> = { gemini: 'gemini', openai: 'openai', anthropic: 'anthropic', ark: 'byteplus', fal: 'fal' };
+/** Hosted mode: where to add a missing key. Self-hosted: empty (the UI says to set it in .env). */
+const addKeyUrl = (k: keyof typeof keys) => (HOSTED ? `${PORTAL_PUBLIC_URL}/keys#${KEY_ANCHOR[k]}` : '');
+
 export function providerStatus() {
-  const img = Object.fromEntries(Object.entries(IMAGE_PROVIDERS).map(([id, p]) => [id, { ...p, ready: Boolean(keys[p.key]()) }])) as Record<ImageProvider, (typeof IMAGE_PROVIDERS)[ImageProvider] & { ready: boolean; note?: string }>;
-  const vid = Object.fromEntries(Object.entries(VIDEO_PROVIDERS).map(([id, p]) => [id, { ...p, ready: Boolean(keys[p.key]()) }])) as Record<VideoProvider, (typeof VIDEO_PROVIDERS)[VideoProvider] & { ready: boolean }>;
+  const img = Object.fromEntries(Object.entries(IMAGE_PROVIDERS).map(([id, p]) => [id, { ...p, ready: Boolean(keys[p.key]()), addKeyUrl: addKeyUrl(p.key) }])) as Record<ImageProvider, (typeof IMAGE_PROVIDERS)[ImageProvider] & { ready: boolean; note?: string; addKeyUrl: string }>;
+  const vid = Object.fromEntries(Object.entries(VIDEO_PROVIDERS).map(([id, p]) => [id, { ...p, ready: Boolean(keys[p.key]()), addKeyUrl: addKeyUrl(p.key) }])) as Record<VideoProvider, (typeof VIDEO_PROVIDERS)[VideoProvider] & { ready: boolean; addKeyUrl: string }>;
   const story = keys.gemini() ? 'gemini' : keys.anthropic() ? 'anthropic' : keys.openai() ? 'openai' : '';
-  return { image: img, video: vid, story, analyzeVideo: Boolean(keys.gemini()) };
+  return { image: img, video: vid, story, analyzeVideo: Boolean(keys.gemini()), hosted: HOSTED, keysUrl: HOSTED ? `${PORTAL_PUBLIC_URL}/keys` : '' };
 }

@@ -41,7 +41,7 @@ export default function StoryTab({ data, reload, go, setError }: TabProps) {
           <label><span className="label">Video length</span><select className="input !w-auto" value={opts.seconds} onChange={(e) => setOpts({ ...opts, seconds: Number(e.target.value) })}>{[8, 15, 20, 30, 45].map((n) => <option key={n} value={n}>{n} seconds</option>)}</select></label>
           <span className="pb-3 text-muted">Each concept is a different angle with a scene-by-scene script: visuals, camera motion, on-screen text and voiceover.</span>
         </div>
-        {!data.providers.story && <div className="mt-3"><Notice>Add GEMINI_API_KEY, ANTHROPIC_API_KEY or OPENAI_API_KEY to write storylines with AI, or write your own.</Notice></div>}
+        {!data.providers.story && <div className="mt-3"><Notice>{data.providers.hosted ? <>To write storylines with AI, <a className="font-semibold underline" href={`${data.providers.keysUrl}#gemini`}>add a Gemini, OpenAI or Claude key in Your keys</a>. Or click &ldquo;Write my own&rdquo;.</> : 'Add GEMINI_API_KEY, ANTHROPIC_API_KEY or OPENAI_API_KEY to write storylines with AI, or write your own.'}</Notice></div>}
       </Card>
 
       {concepts.length === 0 && <p className="text-muted">No concepts yet.</p>}

@@ -1,9 +1,10 @@
 import type { Product } from './product';
+import { HostedError, safeFetch } from '../hosted';
 
 export const UA = 'Mozilla/5.0 (compatible; ProductFeedOptimizer/1.0; +https://github.com/thenish444/product-feed-optimizer)';
 
 export async function get(url: string, accept = '*/*', timeoutMs = 30_000): Promise<Response> {
-  const res = await fetch(url, { headers: { 'User-Agent': UA, Accept: accept }, redirect: 'follow', cache: 'no-store', signal: AbortSignal.timeout(timeoutMs) });
+  const res = await safeFetch(url, { headers: { 'User-Agent': UA, Accept: accept }, redirect: 'follow', cache: 'no-store', signal: AbortSignal.timeout(timeoutMs) });
   return res;
 }
 
@@ -12,6 +13,7 @@ export async function getText(url: string, accept?: string): Promise<{ ok: boole
     const res = await get(url, accept);
     return { ok: res.ok, status: res.status, text: await res.text(), type: res.headers.get('content-type') || '', url: res.url };
   } catch (e) {
+    if (e instanceof HostedError) throw e;
     return { ok: false, status: 0, text: (e as Error).message, type: '', url };
   }
 }

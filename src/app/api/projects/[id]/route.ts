@@ -1,19 +1,20 @@
 import { deleteProject, getProject, listGenerations, saveProject, EMPTY_BRIEF } from '@/lib/db';
 import { providerStatus } from '@/lib/providers/catalog';
 import type { Brief, Concept } from '@/lib/types';
+import { withUser } from '@/lib/hosted';
 
 export const dynamic = 'force-dynamic';
 type Ctx = { params: Promise<{ id: string }> };
 
-export async function GET(_req: Request, ctx: Ctx) {
+export const GET = withUser(async function GET(_req: Request, ctx: Ctx) {
   const p = getProject((await ctx.params).id);
   if (!p) return Response.json({ error: 'Not found' }, { status: 404 });
   return Response.json({ project: p, generations: listGenerations(p.id), providers: providerStatus() }, { headers: { 'Cache-Control': 'no-store' } });
-}
+});
 
 const clip = (v: unknown, n: number) => String(v ?? '').slice(0, n);
 
-export async function PATCH(req: Request, ctx: Ctx) {
+export const PATCH = withUser(async function PATCH(req: Request, ctx: Ctx) {
   const p = getProject((await ctx.params).id);
   if (!p) return Response.json({ error: 'Not found' }, { status: 404 });
   const body = (await req.json().catch(() => ({}))) as { name?: string; brief?: Partial<Brief>; concepts?: Concept[] };
@@ -34,9 +35,9 @@ export async function PATCH(req: Request, ctx: Ctx) {
   }
   saveProject(p);
   return Response.json({ ok: true });
-}
+});
 
-export async function DELETE(_req: Request, ctx: Ctx) {
+export const DELETE = withUser(async function DELETE(_req: Request, ctx: Ctx) {
   deleteProject((await ctx.params).id);
   return Response.json({ ok: true });
-}
+});

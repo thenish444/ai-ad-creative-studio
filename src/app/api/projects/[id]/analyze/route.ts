@@ -2,8 +2,9 @@ import fs from 'fs';
 import path from 'path';
 import { getProject, projectDir, saveProject } from '@/lib/db';
 import { analyzeReference } from '@/lib/llm';
+import { withUser } from '@/lib/hosted';
 
-export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
+export const POST = withUser(async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const p = getProject((await ctx.params).id);
   if (!p) return Response.json({ error: 'Not found' }, { status: 404 });
   const refs = p.assets.filter((a) => a.kind === 'reference');
@@ -17,4 +18,4 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   } catch (e) {
     return Response.json({ error: (e as Error).message }, { status: 400 });
   }
-}
+});

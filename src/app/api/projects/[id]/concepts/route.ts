@@ -1,7 +1,8 @@
 import { getProject, saveProject } from '@/lib/db';
 import { writeConcepts } from '@/lib/llm';
+import { withUser } from '@/lib/hosted';
 
-export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
+export const POST = withUser(async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const p = getProject((await ctx.params).id);
   if (!p) return Response.json({ error: 'Not found' }, { status: 404 });
   const b = (await req.json().catch(() => ({}))) as { count?: number; seconds?: number; replace?: boolean; sceneMin?: number; sceneMax?: number };
@@ -17,4 +18,4 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   } catch (e) {
     return Response.json({ error: (e as Error).message }, { status: 400 });
   }
-}
+});

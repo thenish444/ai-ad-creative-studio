@@ -4,25 +4,56 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import type { Brief, Generation, Project } from './types';
+import { userDataDir } from './hosted';
 
-export const DATA_DIR = path.resolve(/* turbopackIgnore: true */ process.env.DATA_DIR || './data');
-export const FILES_DIR = path.join(DATA_DIR, 'files');
-fs.mkdirSync(FILES_DIR, { recursive: true });
+const BASE_DIR = path.resolve(/* turbopackIgnore: true */ process.env.DATA_DIR || './data');
+export const DATA_ROOT = BASE_DIR;
 
-const g = globalThis as unknown as { __studioDb?: Database.Database };
-export const db: Database.Database = g.__studioDb || new Database(path.join(DATA_DIR, 'studio.db'));
-g.__studioDb = db;
-db.pragma('journal_mode = WAL');
-db.exec(`
-  CREATE TABLE IF NOT EXISTS projects (id TEXT PRIMARY KEY, name TEXT, brief TEXT, assets TEXT, concepts TEXT, created_at TEXT, updated_at TEXT);
-  CREATE TABLE IF NOT EXISTS generations (
-    id TEXT PRIMARY KEY, project_id TEXT, concept_id TEXT, kind TEXT, scene INTEGER, parent TEXT, provider TEXT, model TEXT,
-    prompt TEXT, status TEXT, progress TEXT, file TEXT, error TEXT, meta TEXT, created_at TEXT, updated_at TEXT
-  );
-  CREATE INDEX IF NOT EXISTS gen_project ON generations(project_id);
-`);
-// Anything left running by a restart can't finish; mark it so it can be retried.
-db.prepare("UPDATE generations SET status = 'error', error = 'Interrupted by a server restart. Retry it.' WHERE status IN ('queued', 'running')").run();
+/** This user's data folder (hosted mode: one per user; self-hosted: DATA_DIR). */
+export function dataDir() {
+  return userDataDir(BASE_DIR);
+}
+export function filesDir() {
+  return path.join(dataDir(), 'files');
+}
+
+const g = globalThis as unknown as { __studioDbs?: Map<string, Database.Database> };
+const dbs = (g.__studioDbs ||= new Map());
+
+function open(dir: string): Database.Database {
+  const hit = dbs.get(dir);
+  if (hit) return hit;
+  fs.mkdirSync(path.join(dir, 'files'), { recursive: true });
+  const d = new Database(path.join(dir, 'studio.db'));
+  d.pragma('journal_mode = WAL');
+  d.exec(`
+    CREATE TABLE IF NOT EXISTS projects (id TEXT PRIMARY KEY, name TEXT, brief TEXT, assets TEXT, concepts TEXT, created_at TEXT, updated_at TEXT);
+    CREATE TABLE IF NOT EXISTS generations (
+      id TEXT PRIMARY KEY, project_id TEXT, concept_id TEXT, kind TEXT, scene INTEGER, parent TEXT, provider TEXT, model TEXT,
+      prompt TEXT, status TEXT, progress TEXT, file TEXT, error TEXT, meta TEXT, created_at TEXT, updated_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS gen_project ON generations(project_id);
+  `);
+  // Anything left running by a restart can't finish; mark it so it can be retried.
+  d.prepare("UPDATE generations SET status = 'error', error = 'Interrupted by a server restart. Retry it.' WHERE status IN ('queued', 'running')").run();
+  dbs.set(dir, d);
+  return d;
+}
+
+/** The database for the current user. A proxy so existing `db.prepare(...)` calls stay as they are. */
+export const db = new Proxy({} as Database.Database, {
+  get(_t, prop) {
+    const d = open(dataDir()) as unknown as Record<string | symbol, unknown>;
+    const v = d[prop];
+    return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(d) : v;
+  },
+});
+
+/** Close a user's database (before their folder is deleted). */
+export function closeDb(dir: string) {
+  const d = dbs.get(dir);
+  if (d) { d.close(); dbs.delete(dir); }
+}
 
 export const now = () => new Date().toISOString();
 export const newId = (n = 6) => crypto.randomBytes(n).toString('hex');
@@ -46,7 +77,7 @@ export function getProject(id: string): Project | undefined {
 export function createProject(name: string): Project {
   const p: Project = { id: newId(), name, brief: { ...EMPTY_BRIEF, product: name }, assets: [], concepts: [], created_at: now(), updated_at: now() };
   db.prepare('INSERT INTO projects VALUES (?, ?, ?, ?, ?, ?, ?)').run(p.id, p.name, JSON.stringify(p.brief), '[]', '[]', p.created_at, p.updated_at);
-  fs.mkdirSync(path.join(FILES_DIR, p.id), { recursive: true });
+  fs.mkdirSync(path.join(filesDir(), p.id), { recursive: true });
   return p;
 }
 export function saveProject(p: Project) {
@@ -56,7 +87,7 @@ export function saveProject(p: Project) {
 export function deleteProject(id: string) {
   db.prepare('DELETE FROM projects WHERE id = ?').run(id);
   db.prepare('DELETE FROM generations WHERE project_id = ?').run(id);
-  fs.rmSync(path.join(FILES_DIR, id), { recursive: true, force: true });
+  fs.rmSync(path.join(filesDir(), id), { recursive: true, force: true });
 }
 
 function rowToGen(r: Record<string, unknown>): Generation {
@@ -88,13 +119,13 @@ export function deleteGeneration(id: string) {
   if (!gen) return;
   const kids = db.prepare('SELECT id, file FROM generations WHERE parent = ?').all(id) as { id: string; file: string | null }[];
   for (const k of [...kids, gen]) {
-    if (k.file) fs.rmSync(path.join(FILES_DIR, gen.project_id, k.file), { force: true });
+    if (k.file) fs.rmSync(path.join(filesDir(), gen.project_id, k.file), { force: true });
     db.prepare('DELETE FROM generations WHERE id = ?').run(k.id);
   }
 }
 
 export function projectDir(id: string) {
-  const d = path.join(FILES_DIR, id);
+  const d = path.join(filesDir(), id);
   fs.mkdirSync(d, { recursive: true });
   return d;
 }

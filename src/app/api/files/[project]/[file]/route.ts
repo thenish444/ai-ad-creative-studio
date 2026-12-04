@@ -1,15 +1,17 @@
 import fs from 'fs';
 import path from 'path';
-import { FILES_DIR } from '@/lib/db';
+import { filesDir } from '@/lib/db';
+import { withUser } from '@/lib/hosted';
 
 const TYPES: Record<string, string> = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.mp4': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm' };
 
 /** Serves project files (behind the dashboard password). Supports byte ranges so videos can be scrubbed. */
-export async function GET(req: Request, ctx: { params: Promise<{ project: string; file: string }> }) {
+export const GET = withUser(async function GET(req: Request, ctx: { params: Promise<{ project: string; file: string }> }) {
   const { project, file } = await ctx.params;
   if (!/^[a-f0-9]{6,20}$/.test(project) || !/^[\w.-]+$/.test(file)) return new Response('Not found', { status: 404 });
-  const p = path.join(FILES_DIR, project, file);
-  if (!p.startsWith(FILES_DIR) || !fs.existsSync(p)) return new Response('Not found', { status: 404 });
+  const root = filesDir();
+  const p = path.join(root, project, file);
+  if (!p.startsWith(root + path.sep) || !fs.existsSync(p)) return new Response('Not found', { status: 404 });
   const size = fs.statSync(p).size;
   const type = TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
   const dl: Record<string, string> = new URL(req.url).searchParams.get('download') ? { 'Content-Disposition': `attachment; filename="${file}"` } : {};
@@ -23,4 +25,4 @@ export async function GET(req: Request, ctx: { params: Promise<{ project: string
     return new Response(new Uint8Array(buf), { status: 206, headers: { 'Content-Type': type, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Accept-Ranges': 'bytes', 'Content-Length': String(buf.length), 'Cache-Control': 'private, max-age=3600', ...dl } });
   }
   return new Response(new Uint8Array(fs.readFileSync(p)), { headers: { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Content-Length': String(size), 'Cache-Control': 'private, max-age=3600', ...dl } });
-}
+});

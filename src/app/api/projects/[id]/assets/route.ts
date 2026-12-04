@@ -2,11 +2,12 @@ import fs from 'fs';
 import path from 'path';
 import { getProject, newId, projectDir, saveProject } from '@/lib/db';
 import type { Asset } from '@/lib/types';
+import { checkQuota, HostedError, withUser } from '@/lib/hosted';
 
 type Ctx = { params: Promise<{ id: string }> };
 const LIMITS = { product: 12, logo: 1, reference: 3 };
 
-export async function POST(req: Request, ctx: Ctx) {
+export const POST = withUser(async function POST(req: Request, ctx: Ctx) {
   const p = getProject((await ctx.params).id);
   if (!p) return Response.json({ error: 'Not found' }, { status: 404 });
   const form = await req.formData().catch(() => null);
@@ -14,6 +15,7 @@ export async function POST(req: Request, ctx: Ctx) {
   if (!(kind in LIMITS)) return Response.json({ error: 'Unknown file type.' }, { status: 400 });
   const files = (form?.getAll('file') || []).filter((f): f is File => f instanceof File);
   if (!files.length) return Response.json({ error: 'Choose a file.' }, { status: 400 });
+  try { await checkQuota(files.reduce((a, f) => a + f.size, 0)); } catch (e) { if (e instanceof HostedError) return Response.json({ error: e.message }, { status: e.status }); throw e; }
   const errors: string[] = [];
   for (const f of files) {
     const ext0 = path.extname(f.name).toLowerCase();
@@ -34,9 +36,9 @@ export async function POST(req: Request, ctx: Ctx) {
   }
   saveProject(p);
   return Response.json({ ok: true, errors });
-}
+});
 
-export async function DELETE(req: Request, ctx: Ctx) {
+export const DELETE = withUser(async function DELETE(req: Request, ctx: Ctx) {
   const p = getProject((await ctx.params).id);
   if (!p) return Response.json({ error: 'Not found' }, { status: 404 });
   const id = new URL(req.url).searchParams.get('asset');
@@ -45,4 +47,4 @@ export async function DELETE(req: Request, ctx: Ctx) {
   p.assets = p.assets.filter((x) => x.id !== id);
   saveProject(p);
   return Response.json({ ok: true });
-}
+});

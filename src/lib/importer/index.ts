@@ -1,5 +1,6 @@
 import { getText, stripHtml, absolutize, UA } from './common';
 import { productsFromHtml } from './scrape';
+import { safeFetch } from '../hosted';
 
 export type Imported = { title: string; brand?: string; description: string; price?: string; images: string[] };
 
@@ -32,7 +33,7 @@ export async function importProduct(url: string): Promise<Imported> {
 
 export async function fetchImage(url: string): Promise<{ data: Buffer; mime: string } | null> {
   try {
-    const res = await fetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(30_000) });
+    const res = await safeFetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(30_000) });
     if (!res.ok) return null;
     const mime = (res.headers.get('content-type') || 'image/jpeg').split(';')[0];
     if (!mime.startsWith('image/')) return null;

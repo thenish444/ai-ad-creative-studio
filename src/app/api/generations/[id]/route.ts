@@ -1,9 +1,10 @@
 import { deleteGeneration, getGeneration } from '@/lib/db';
 import { finishVideo, retryScene, retryStatic } from '@/lib/run';
+import { withUser } from '@/lib/hosted';
 
 type Ctx = { params: Promise<{ id: string }> };
 
-export async function POST(req: Request, ctx: Ctx) {
+export const POST = withUser(async function POST(req: Request, ctx: Ctx) {
   const id = (await ctx.params).id;
   const g = getGeneration(id);
   if (!g) return Response.json({ error: 'Not found' }, { status: 404 });
@@ -17,9 +18,9 @@ export async function POST(req: Request, ctx: Ctx) {
   } catch (e) {
     return Response.json({ error: (e as Error).message }, { status: 400 });
   }
-}
+});
 
-export async function DELETE(_req: Request, ctx: Ctx) {
+export const DELETE = withUser(async function DELETE(_req: Request, ctx: Ctx) {
   deleteGeneration((await ctx.params).id);
   return Response.json({ ok: true });
-}
+});

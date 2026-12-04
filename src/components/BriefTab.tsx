@@ -95,7 +95,7 @@ export default function BriefTab({ data, reload, go, setError }: TabProps) {
             </ul>
           )}
           {refs.length > 0 && <button type="button" className="btn btn-secondary mt-3" disabled={busy === 'analyze' || !data.providers.analyzeVideo} onClick={analyze}>{busy === 'analyze' ? 'Watching the videos…' : 'Analyse with Gemini'}</button>}
-          {refs.length > 0 && !data.providers.analyzeVideo && <p className="mt-2 text-[13px] text-muted">Video analysis needs GEMINI_API_KEY. You can describe the reference below instead.</p>}
+          {refs.length > 0 && !data.providers.analyzeVideo && <p className="mt-2 text-[13px] text-muted">{data.providers.hosted ? <>Video analysis needs a Gemini key. <a className="underline" href={`${data.providers.keysUrl}#gemini`}>Add it in Your keys</a>, or describe the reference below instead.</> : 'Video analysis needs GEMINI_API_KEY. You can describe the reference below instead.'}</p>}
           <div className="mt-3">{field('referenceNotes', 'Reference notes', 'Hook, pacing, camera style, music…', true)}</div>
         </Card>
       </div>

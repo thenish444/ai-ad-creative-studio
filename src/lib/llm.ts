@@ -1,4 +1,5 @@
 import 'server-only';
+import { env } from './hosted';
 import type { Brief, Concept } from './types';
 import { anthropicBase, geminiBase, keys, openaiBase } from './providers/catalog';
 import { ApiError, call, callJson, sleep } from './http';
@@ -6,13 +7,13 @@ import { normalizeConcepts, parseJsonLoose, STORY_SYSTEM, storyPrompt } from './
 export { parseJsonLoose };
 
 const TEXT_MODEL = {
-  gemini: () => process.env.STORY_MODEL_GEMINI || 'gemini-flash-latest',
-  anthropic: () => process.env.STORY_MODEL_ANTHROPIC || 'claude-sonnet-5-5',
-  openai: () => process.env.STORY_MODEL_OPENAI || 'gpt-5-mini',
+  gemini: () => env('STORY_MODEL_GEMINI') || 'gemini-flash-latest',
+  anthropic: () => env('STORY_MODEL_ANTHROPIC') || 'claude-sonnet-5-5',
+  openai: () => env('STORY_MODEL_OPENAI') || 'gpt-5-mini',
 };
 
 export function storyProvider(): 'gemini' | 'anthropic' | 'openai' | null {
-  const pref = process.env.STORY_PROVIDER as 'gemini' | 'anthropic' | 'openai' | undefined;
+  const pref = env('STORY_PROVIDER') as 'gemini' | 'anthropic' | 'openai' | undefined;
   if (pref && keys[pref]()) return pref;
   return keys.gemini() ? 'gemini' : keys.anthropic() ? 'anthropic' : keys.openai() ? 'openai' : null;
 }
