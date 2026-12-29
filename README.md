@@ -1,10 +1,19 @@
 # AI Ad Creative Studio
 
+**Turn product photos into ready-to-run ads.**
+
+For D2C and e-commerce teams who need more ad creative without a big design team. Upload product photos and a short brief, get storylines, static ads and video ads back.
+
+**Try it first:** see the tool page at https://ansaridanish.com/tools/ai-ad-creative-studio before installing anything. You will need your own API keys for the AI providers you choose, and you pay them directly for what you generate.
+
+By [Mohd Danish](https://ansaridanish.com), Head of Performance Marketing. Free and open source, MIT licence.
+
+
 **Free, open-source, self-hosted studio for AI ad creatives.** Add product photos and a short brief. AI writes ad concepts with scene-by-scene scripts, or you write your own. Then generate **static ads** or **multi-scene video ads** with **Seedance**, **Gemini Omni**, **Kling** and other leading models, using **your own API keys**.
 
 Built for performance marketers who want more creative variations to test without an agency retainer, and without handing product images to yet another SaaS.
 
-**[About the tool →](https://ansaridanish.com/tools/ai-ad-creative-studio)** · Built by [Danish Ansari](https://ansaridanish.com)
+**[About the tool →](https://ansaridanish.com/tools/ai-ad-creative-studio)** · Built by [Mohd Danish](https://ansaridanish.com)
 
 ---
 
@@ -146,4 +155,4 @@ Set `*_BASE_URL` variables to point at an API gateway or a local mock.
 
 ## License
 
-[MIT](LICENSE) © Danish Ansari
+[MIT](LICENSE) © Mohd Danish
